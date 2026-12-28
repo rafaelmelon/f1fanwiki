@@ -1,12 +1,32 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* F1 palette under the shadcn/ui token names. The app has a single, dark theme. */
 @theme {
-  --color-f1-red: #E10600;
-  --color-f1-red-dark: #B30500;
-  --color-f1-bg: #111111;
-  --color-f1-surface: #1A1A1A;
-  --color-f1-surface-hover: #242424;
-  --color-f1-border: #333333;
-  --color-f1-text: #E5E5E5;
-  --color-f1-text-muted: #999999;
+  --color-background: #111111;
+  --color-foreground: #E5E5E5;
+  --color-card: #1A1A1A;
+  --color-card-foreground: #E5E5E5;
+  --color-popover: #1A1A1A;
+  --color-popover-foreground: #E5E5E5;
+  --color-primary: #E10600;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #242424;
+  --color-secondary-foreground: #E5E5E5;
+  --color-muted: #242424;
+  --color-muted-foreground: #999999;
+  --color-accent: #242424;
+  --color-accent-foreground: #FFFFFF;
+  --color-destructive: #F87171;
+  --color-border: #333333;
+  --color-input: #333333;
+  --color-ring: #E10600;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 }

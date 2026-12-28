@@ -11,6 +11,7 @@ The **Race Weekend** view (`/race`) resolves the current or next Grand Prix, sho
 - React 19 + TypeScript
 - Vite
 - Tailwind CSS 4
+- [shadcn/ui](https://ui.shadcn.com) component kit, copied into `src/components/ui`
 - React Router 7
 - [Jolpica F1 API](https://api.jolpi.ca/ergast/f1/)
 
@@ -20,6 +21,10 @@ The **Race Weekend** view (`/race`) resolves the current or next Grand Prix, sho
 npm install
 npm run dev
 ```
+
+## Component kit
+
+Pages are built with the kit in `src/components/ui`; a lint rule rejects raw buttons, inputs, selects and tables elsewhere. Run `npm run dev` and open `/dev/ui` to see every piece (development only). Colours live in `src/index.css`.
 
 ## Build
 

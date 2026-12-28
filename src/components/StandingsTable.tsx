@@ -1,5 +1,13 @@
-import { Link } from "react-router-dom";
-import type { DriverStanding, ConstructorStanding } from "../lib/types";
+import TextLink from "@/components/TextLink";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type { DriverStanding, ConstructorStanding } from "@/lib/types";
 
 export function DriverStandingsTable({
   standings,
@@ -11,44 +19,34 @@ export function DriverStandingsTable({
   const items = compact ? standings.slice(0, 10) : standings;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-f1-border text-left text-f1-text-muted">
-            <th className="px-3 py-2 w-12">#</th>
-            <th className="px-3 py-2">Driver</th>
-            {!compact && <th className="px-3 py-2">Team</th>}
-            <th className="px-3 py-2 text-right">Pts</th>
-            <th className="px-3 py-2 text-right">Wins</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((s) => (
-            <tr
-              key={s.Driver.driverId}
-              className="border-b border-f1-border/50 hover:bg-f1-surface-hover transition-colors"
-            >
-              <td className="px-3 py-2 text-f1-text-muted">{s.position}</td>
-              <td className="px-3 py-2">
-                <Link
-                  to={`/driver/${s.Driver.driverId}`}
-                  className="hover:text-f1-red transition-colors"
-                >
-                  {s.Driver.givenName} {s.Driver.familyName}
-                </Link>
-              </td>
-              {!compact && (
-                <td className="px-3 py-2 text-f1-text-muted">
-                  {s.Constructors[0]?.name}
-                </td>
-              )}
-              <td className="px-3 py-2 text-right font-semibold">{s.points}</td>
-              <td className="px-3 py-2 text-right">{s.wins}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-12">#</TableHead>
+          <TableHead>Driver</TableHead>
+          {!compact && <TableHead>Team</TableHead>}
+          <TableHead className="text-right">Pts</TableHead>
+          <TableHead className="text-right">Wins</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.map((s) => (
+          <TableRow key={s.Driver.driverId}>
+            <TableCell className="text-muted-foreground tabular-nums">{s.position}</TableCell>
+            <TableCell>
+              <TextLink to={`/driver/${s.Driver.driverId}`}>
+                {s.Driver.givenName} {s.Driver.familyName}
+              </TextLink>
+            </TableCell>
+            {!compact && (
+              <TableCell className="text-muted-foreground">{s.Constructors[0]?.name}</TableCell>
+            )}
+            <TableCell className="text-right font-semibold tabular-nums">{s.points}</TableCell>
+            <TableCell className="text-right tabular-nums">{s.wins}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -59,33 +57,28 @@ export function ConstructorStandingsTable({
   standings: ConstructorStanding[];
   compact?: boolean;
 }) {
-  const items = compact ? standings.slice(0, 5) : standings;
+  const items = compact ? standings.slice(0, 10) : standings;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-f1-border text-left text-f1-text-muted">
-            <th className="px-3 py-2 w-12">#</th>
-            <th className="px-3 py-2">Constructor</th>
-            <th className="px-3 py-2 text-right">Pts</th>
-            <th className="px-3 py-2 text-right">Wins</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((s) => (
-            <tr
-              key={s.Constructor.constructorId}
-              className="border-b border-f1-border/50 hover:bg-f1-surface-hover transition-colors"
-            >
-              <td className="px-3 py-2 text-f1-text-muted">{s.position}</td>
-              <td className="px-3 py-2">{s.Constructor.name}</td>
-              <td className="px-3 py-2 text-right font-semibold">{s.points}</td>
-              <td className="px-3 py-2 text-right">{s.wins}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-12">#</TableHead>
+          <TableHead>Constructor</TableHead>
+          <TableHead className="text-right">Pts</TableHead>
+          <TableHead className="text-right">Wins</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.map((s) => (
+          <TableRow key={s.Constructor.constructorId}>
+            <TableCell className="text-muted-foreground tabular-nums">{s.position}</TableCell>
+            <TableCell>{s.Constructor.name}</TableCell>
+            <TableCell className="text-right font-semibold tabular-nums">{s.points}</TableCell>
+            <TableCell className="text-right tabular-nums">{s.wins}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

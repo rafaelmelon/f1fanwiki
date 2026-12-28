@@ -1,240 +1,205 @@
-import { useState, useMemo, useCallback } from "react";
-import { getAllCircuits, getCurrentCircuitIds } from "../lib/api";
-import type { Circuit } from "../lib/types";
-import { useFetch } from "../lib/useFetch";
-import Loader from "../components/Loader";
-import ErrorMessage from "../components/ErrorMessage";
-import SortableHeader, { type SortDir } from "../components/SortableHeader";
-import { usePageTitle } from "../lib/usePageTitle";
+import { ExternalLink } from "lucide-react";
+import { useMemo, useState } from "react";
+import ErrorMessage from "@/components/ErrorMessage";
+import FilterSelect, { ALL } from "@/components/FilterSelect";
+import SearchInput from "@/components/SearchInput";
+import SortableHeader from "@/components/SortableHeader";
+import TableSkeleton from "@/components/TableSkeleton";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getAllCircuits, getCurrentCircuitIds } from "@/lib/api";
+import type { Circuit } from "@/lib/types";
+import { useFetch } from "@/lib/useFetch";
+import { usePageTitle } from "@/lib/usePageTitle";
+import { useSort } from "@/lib/useSort";
 
 type SortKey = "name" | "country" | "locality";
-type StatusFilter = "all" | "active" | "historic";
 
-const selectClass =
-  "rounded-lg border border-f1-border bg-f1-surface px-3 py-2 text-sm text-f1-text focus:border-f1-red focus:outline-none";
+const STATUS_OPTIONS = [
+  { value: "active", label: "Active (Current Calendar)" },
+  { value: "historic", label: "Historic (No Longer Used)" },
+];
+
+const COMPARE: Record<SortKey, (a: Circuit, b: Circuit) => number> = {
+  name: (a, b) => a.circuitName.localeCompare(b.circuitName),
+  locality: (a, b) => a.Location.locality.localeCompare(b.Location.locality),
+  country: (a, b) =>
+    a.Location.country.localeCompare(b.Location.country) ||
+    a.Location.locality.localeCompare(b.Location.locality),
+};
+
+function CircuitRow({ circuit: c, isActive }: { circuit: Circuit; isActive: boolean }) {
+  return (
+    <TableRow>
+      <TableCell>
+        <span className="font-medium">{c.circuitName}</span>
+        {isActive && (
+          <Badge variant="success" className="ml-2 sm:hidden">
+            Active
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell className="hidden sm:table-cell">
+        {isActive ? (
+          <Badge variant="success">Active</Badge>
+        ) : (
+          <Badge variant="outline" className="text-muted-foreground">
+            Historic
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell className="text-muted-foreground">{c.Location.locality}</TableCell>
+      <TableCell className="text-muted-foreground">{c.Location.country}</TableCell>
+      <TableCell className="hidden md:table-cell">
+        <a
+          href={`https://www.google.com/maps?q=${c.Location.lat},${c.Location.long}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs text-muted-foreground tabular-nums transition-colors hover:text-primary"
+          title="Open in Google Maps"
+        >
+          {parseFloat(c.Location.lat).toFixed(2)}°, {parseFloat(c.Location.long).toFixed(2)}°
+        </a>
+      </TableCell>
+      <TableCell className="text-right">
+        <Button asChild variant="outline" size="xs" className="text-muted-foreground">
+          <a
+            href={c.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${c.circuitName} on Wikipedia`}
+          >
+            <span className="hidden sm:inline">Wikipedia</span>
+            <ExternalLink />
+          </a>
+        </Button>
+      </TableCell>
+    </TableRow>
+  );
+}
 
 export default function Circuits() {
   usePageTitle("Circuits");
   const [search, setSearch] = useState("");
-  const [countryFilter, setCountryFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [sortKey, setSortKey] = useState<SortKey>("name");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [country, setCountry] = useState(ALL);
+  const [status, setStatus] = useState(ALL);
+  const { sort, headerProps } = useSort<SortKey>("name");
 
   const { data: circuits, loading, error } = useFetch<Circuit[]>(getAllCircuits);
   const { data: activeIds } = useFetch<Set<string>>(getCurrentCircuitIds);
 
-  const toggleSort = useCallback(
-    (key: SortKey) => {
-      if (sortKey === key) {
-        setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-      } else {
-        setSortKey(key);
-        setSortDir("asc");
-      }
-    },
-    [sortKey]
+  const countries = useMemo(
+    () => [...new Set((circuits ?? []).map((c) => c.Location.country))].sort(),
+    [circuits]
   );
 
-  const countries = useMemo(() => {
-    if (!circuits) return [];
-    const set = new Set(circuits.map((c) => c.Location.country));
-    return [...set].sort();
-  }, [circuits]);
-
   const sorted = useMemo(() => {
-    if (!circuits) return null;
+    const q = search.trim().toLowerCase();
+    const sign = sort.dir === "asc" ? 1 : -1;
+    return (circuits ?? [])
+      .filter((c) => {
+        const { locality, country: place } = c.Location;
+        if (![c.circuitName, locality, place].some((f) => f.toLowerCase().includes(q))) {
+          return false;
+        }
+        if (country !== ALL && place !== country) return false;
+        if (status === ALL) return true;
+        return (activeIds?.has(c.circuitId) ?? false) === (status === "active");
+      })
+      .sort((a, b) => COMPARE[sort.key](a, b) * sign);
+  }, [circuits, search, country, status, activeIds, sort]);
 
-    let list = [...circuits];
-
-    if (search) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        (c) =>
-          c.circuitName.toLowerCase().includes(q) ||
-          c.Location.locality.toLowerCase().includes(q) ||
-          c.Location.country.toLowerCase().includes(q)
-      );
-    }
-
-    if (countryFilter) {
-      list = list.filter((c) => c.Location.country === countryFilter);
-    }
-
-    if (statusFilter === "active") {
-      list = list.filter((c) => activeIds?.has(c.circuitId));
-    } else if (statusFilter === "historic") {
-      list = list.filter((c) => !activeIds?.has(c.circuitId));
-    }
-
-    const dir = sortDir === "asc" ? 1 : -1;
-    list.sort((a, b) => {
-      switch (sortKey) {
-        case "name":
-          return a.circuitName.localeCompare(b.circuitName) * dir;
-        case "country":
-          return (a.Location.country.localeCompare(b.Location.country) ||
-            a.Location.locality.localeCompare(b.Location.locality)) * dir;
-        case "locality":
-          return a.Location.locality.localeCompare(b.Location.locality) * dir;
-        default:
-          return 0;
-      }
-    });
-
-    return list;
-  }, [circuits, search, countryFilter, statusFilter, activeIds, sortKey, sortDir]);
-
-  const hasActiveFilters = search || countryFilter || statusFilter !== "all";
+  const hasFilters = search !== "" || country !== ALL || status !== ALL;
 
   const clearFilters = () => {
     setSearch("");
-    setCountryFilter("");
-    setStatusFilter("all");
+    setCountry(ALL);
+    setStatus(ALL);
   };
 
   return (
     <div>
       <h1 className="mb-2 text-2xl font-bold">Circuits</h1>
-      <p className="mb-6 text-sm text-f1-text-muted">
+      <p className="mb-6 text-sm text-muted-foreground">
         All {circuits?.length ?? "..."} circuits that have hosted a Formula 1 race
       </p>
 
       <div className="mb-6 space-y-3">
-        <input
-          type="text"
+        <SearchInput
+          label="Search circuits"
           placeholder="Search by name, city, or country..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-lg border border-f1-border bg-f1-surface px-4 py-2 text-sm text-f1-text placeholder:text-f1-text-muted focus:border-f1-red focus:outline-none"
+          onChange={setSearch}
         />
-
-        <div className="flex flex-wrap gap-3">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-            className={selectClass}
-          >
-            <option value="all">All Circuits</option>
-            <option value="active">Active (Current Calendar)</option>
-            <option value="historic">Historic (No Longer Used)</option>
-          </select>
-
-          <select
-            value={countryFilter}
-            onChange={(e) => setCountryFilter(e.target.value)}
-            className={selectClass}
-          >
-            <option value="">All Countries</option>
-            {countries.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className="rounded-lg border border-f1-border px-3 py-2 text-sm text-f1-text-muted hover:text-f1-red hover:border-f1-red/50 transition-colors"
-            >
+        <div className="grid gap-3 sm:flex sm:flex-wrap">
+          <FilterSelect
+            label="Status"
+            allLabel="All Circuits"
+            value={status}
+            options={STATUS_OPTIONS}
+            onChange={setStatus}
+          />
+          <FilterSelect
+            label="Country"
+            allLabel="All Countries"
+            value={country}
+            options={countries.map((c) => ({ value: c, label: c }))}
+            onChange={setCountry}
+          />
+          {hasFilters && (
+            <Button variant="outline" onClick={clearFilters}>
               Clear filters
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       {error && <ErrorMessage message={error} />}
-      {loading && <Loader />}
+      {loading && <TableSkeleton rows={12} />}
 
-      {!loading && !error && sorted && (
+      {!loading && !error && circuits && (
         <>
-          <p className="mb-3 text-xs text-f1-text-muted">
+          <p className="mb-3 text-xs text-muted-foreground" role="status">
             {sorted.length} circuit{sorted.length !== 1 ? "s" : ""} found
-            {circuits && sorted.length < circuits.length
-              ? ` (filtered from ${circuits.length})`
-              : ""}
+            {sorted.length < circuits.length && ` (filtered from ${circuits.length})`}
           </p>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-f1-border text-left text-f1-text-muted">
-                  <SortableHeader label="Circuit" active={sortKey === "name"} dir={sortDir} onSort={() => toggleSort("name")} />
-                  <th className="px-3 py-2.5 hidden sm:table-cell text-xs uppercase tracking-wider">Status</th>
-                  <SortableHeader label="City" active={sortKey === "locality"} dir={sortDir} onSort={() => toggleSort("locality")} />
-                  <SortableHeader label="Country" active={sortKey === "country"} dir={sortDir} onSort={() => toggleSort("country")} />
-                  <th className="px-3 py-2.5 hidden md:table-cell text-xs uppercase tracking-wider text-f1-text-muted">
-                    Coordinates
-                  </th>
-                  <th className="px-3 py-2.5 text-right text-xs uppercase tracking-wider text-f1-text-muted">
-                    Wiki
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-3 py-8 text-center text-f1-text-muted">
-                      No circuits match the current filters.
-                    </td>
-                  </tr>
-                )}
-                {sorted.map((c) => {
-                  const isActive = activeIds?.has(c.circuitId) ?? false;
-                  return (
-                    <tr
-                      key={c.circuitId}
-                      className="border-b border-f1-border/50 hover:bg-f1-surface-hover transition-colors"
-                    >
-                      <td className="px-3 py-2.5">
-                        <span className="font-medium">{c.circuitName}</span>
-                        <span className="ml-2 inline sm:hidden">
-                          {isActive && (
-                            <span className="rounded-full bg-emerald-900/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-800">
-                              Active
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 hidden sm:table-cell">
-                        {isActive ? (
-                          <span className="rounded-full bg-emerald-900/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-800">
-                            Active
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-zinc-800/50 px-2 py-0.5 text-[10px] font-semibold text-zinc-500 border border-zinc-700">
-                            Historic
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-f1-text-muted">{c.Location.locality}</td>
-                      <td className="px-3 py-2.5 text-f1-text-muted">{c.Location.country}</td>
-                      <td className="px-3 py-2.5 hidden md:table-cell">
-                        <a
-                          href={`https://www.google.com/maps?q=${c.Location.lat},${c.Location.long}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-f1-text-muted hover:text-f1-red transition-colors"
-                          title="Open in Google Maps"
-                        >
-                          {parseFloat(c.Location.lat).toFixed(2)}°, {parseFloat(c.Location.long).toFixed(2)}°
-                        </a>
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <a
-                          href={c.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-f1-border px-2 py-1 text-xs text-f1-text-muted hover:border-f1-red/50 hover:text-f1-red transition-colors"
-                        >
-                          Wikipedia ↗
-                        </a>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <SortableHeader label="Circuit" {...headerProps("name")} />
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <SortableHeader label="City" {...headerProps("locality")} />
+                <SortableHeader label="Country" {...headerProps("country")} />
+                <TableHead className="hidden md:table-cell">Coordinates</TableHead>
+                <TableHead className="text-right">Wiki</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sorted.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                    No circuits match the current filters.
+                  </TableCell>
+                </TableRow>
+              )}
+              {sorted.map((c) => (
+                <CircuitRow
+                  key={c.circuitId}
+                  circuit={c}
+                  isActive={activeIds?.has(c.circuitId) ?? false}
+                />
+              ))}
+            </TableBody>
+          </Table>
         </>
       )}
     </div>

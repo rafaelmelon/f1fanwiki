@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { isPinned, togglePin, type PinnedDriver } from "../lib/favorites";
+import { cn } from "cn";
+import { Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { isPinned, togglePin, type PinnedDriver } from "@/lib/favorites";
 
 export default function PinButton({
   driver,
@@ -17,16 +20,22 @@ export default function PinButton({
   };
 
   return (
-    <button
+    <Button
+      type="button"
+      variant="outline"
+      size="xs"
       onClick={handleClick}
       title={pinned ? "Remove from comparison" : "Add to comparison"}
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
-        pinned
-          ? "border-f1-red bg-f1-red/10 text-f1-red hover:bg-f1-red/20"
-          : "border-f1-border text-f1-text-muted hover:border-f1-red/50 hover:text-f1-red"
-      }`}
+      aria-label={`Pin ${driver.givenName} ${driver.familyName} to compare`}
+      aria-pressed={pinned}
+      className={cn(
+        "text-muted-foreground hover:text-foreground",
+        pinned &&
+          "border-primary bg-primary/10 text-primary hover:text-primary dark:border-primary dark:bg-primary/10 dark:hover:bg-primary/20"
+      )}
     >
-      {pinned ? "★ Pinned" : "☆ Pin"}
-    </button>
+      <Star className={cn(pinned && "fill-current")} />
+      <span className="hidden sm:inline">{pinned ? "Pinned" : "Pin"}</span>
+    </Button>
   );
 }

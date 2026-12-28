@@ -15,6 +15,8 @@ const Driver = lazy(() => import("./pages/Driver"));
 const Compare = lazy(() => import("./pages/Compare"));
 const Greatest = lazy(() => import("./pages/Greatest"));
 const Circuits = lazy(() => import("./pages/Circuits"));
+// Kit showcase: only exists in development builds.
+const KitPreview = import.meta.env.DEV ? lazy(() => import("./pages/KitPreview")) : null;
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 createRoot(document.getElementById("root")!).render(
@@ -32,6 +34,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="greatest" element={<Greatest />} />
           <Route path="circuits" element={<Circuits />} />
           <Route path="compare" element={<Compare />} />
+          {KitPreview && <Route path="dev/ui" element={<KitPreview />} />}
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

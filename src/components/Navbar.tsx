@@ -1,6 +1,17 @@
 import { useState, useEffect } from "react";
+import { cn } from "cn";
+import { Menu } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { getPinnedDrivers, FAVORITES_EVENT, STORAGE_KEY } from "../lib/favorites";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { getPinnedDrivers, FAVORITES_EVENT, STORAGE_KEY } from "@/lib/favorites";
 
 const links = [
   { to: "/", label: "Home" },
@@ -32,54 +43,62 @@ export default function Navbar() {
     };
   }, []);
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
-
-  const renderLink = ({ to, label }: { to: string; label: string }) => (
-    <Link
+  const renderLink = (
+    { to, label }: { to: string; label: string },
+    { className, onClick }: { className?: string; onClick?: () => void } = {}
+  ) => (
+    <Button
       key={to}
-      to={to}
-      className={`text-sm font-medium transition-colors hover:text-white ${
-        pathname === to ? "text-white" : "text-f1-text-muted"
-      }`}
-    >
-      {label}
-      {to === "/compare" && pinnedCount > 0 && (
-        <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-f1-red px-1 text-[10px] font-bold text-white">
-          {pinnedCount}
-        </span>
+      asChild
+      variant="ghost"
+      size="sm"
+      className={cn(
+        pathname === to ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+        className
       )}
-    </Link>
+    >
+      <Link to={to} onClick={onClick} aria-current={pathname === to ? "page" : undefined}>
+        {label}
+        {to === "/compare" && pinnedCount > 0 && (
+          <Badge className="h-4 min-w-4 px-1 text-[10px]">{pinnedCount}</Badge>
+        )}
+      </Link>
+    </Button>
   );
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-f1-border bg-f1-bg/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5">
         <Link to="/" className="text-xl font-bold tracking-tight">
-          <span className="text-f1-red">F1</span> Wiki
+          <span className="text-primary">F1</span> Wiki
         </Link>
 
-        <div className="hidden md:flex gap-6">
-          {links.map(renderLink)}
-        </div>
+        <nav aria-label="Main" className="hidden gap-1 md:flex">
+          {links.map((l) => renderLink(l))}
+        </nav>
 
-        <button
-          onClick={() => setMenuOpen((o) => !o)}
-          className="md:hidden flex flex-col gap-1 p-1"
-          aria-label="Toggle menu"
-        >
-          <span className={`block h-0.5 w-5 bg-f1-text transition-transform ${menuOpen ? "translate-y-1.5 rotate-45" : ""}`} />
-          <span className={`block h-0.5 w-5 bg-f1-text transition-opacity ${menuOpen ? "opacity-0" : ""}`} />
-          <span className={`block h-0.5 w-5 bg-f1-text transition-transform ${menuOpen ? "-translate-y-1.5 -rotate-45" : ""}`} />
-        </button>
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+              <Menu className="size-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent aria-describedby={undefined}>
+            <SheetHeader>
+              <SheetTitle>Menu</SheetTitle>
+            </SheetHeader>
+            <nav aria-label="Main" className="flex flex-col gap-1 px-2">
+              {links.map((l) =>
+                renderLink(l, {
+                  className: "h-11 justify-start text-base",
+                  // Also closes when the link is the current page.
+                  onClick: () => setMenuOpen(false),
+                })
+              )}
+            </nav>
+          </SheetContent>
+        </Sheet>
       </div>
-
-      {menuOpen && (
-        <div className="md:hidden border-t border-f1-border bg-f1-bg px-4 py-3 flex flex-col gap-3">
-          {links.map(renderLink)}
-        </div>
-      )}
-    </nav>
+    </header>
   );
 }
