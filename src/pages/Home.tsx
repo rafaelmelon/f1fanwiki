@@ -1,5 +1,10 @@
 import { Link } from "react-router-dom";
-import { getDriverStandings, getConstructorStandings, getRaces } from "../lib/api";
+import {
+  getDriverStandings,
+  getConstructorStandings,
+  getRaces,
+  latestSeasonWithData,
+} from "../lib/api";
 import type { DriverStanding, ConstructorStanding, Race } from "../lib/types";
 import { useFetch } from "../lib/useFetch";
 import { DriverStandingsTable, ConstructorStandingsTable } from "../components/StandingsTable";
@@ -8,7 +13,10 @@ import { usePageTitle } from "../lib/usePageTitle";
 import Loader from "../components/Loader";
 import ErrorMessage from "../components/ErrorMessage";
 
-const currentYear = new Date().getFullYear().toString();
+interface SeasonData<T> {
+  year: string;
+  data: T[];
+}
 
 function NextRaceCard({ races }: { races: Race[] }) {
   const now = new Date();
@@ -44,19 +52,19 @@ function NextRaceCard({ races }: { races: Race[] }) {
 }
 
 export default function Home() {
-  usePageTitle(`${currentYear} Season`);
-  const { data: drivers, loading: dl, error: de } = useFetch<DriverStanding[]>(
-    () => getDriverStandings(currentYear),
-    [currentYear]
+  const { data: driverSeason, loading: dl, error: de } = useFetch<SeasonData<DriverStanding>>(
+    () => latestSeasonWithData(getDriverStandings)
   );
-  const { data: constructors, loading: cl, error: ce } = useFetch<ConstructorStanding[]>(
-    () => getConstructorStandings(currentYear),
-    [currentYear]
+  const { data: constructorSeason, loading: cl, error: ce } = useFetch<
+    SeasonData<ConstructorStanding>
+  >(() => latestSeasonWithData(getConstructorStandings));
+  const { data: calendar, loading: rl, error: re } = useFetch<SeasonData<Race>>(
+    () => latestSeasonWithData(getRaces)
   );
-  const { data: races, loading: rl, error: re } = useFetch<Race[]>(
-    () => getRaces(currentYear),
-    [currentYear]
-  );
+
+  // The calendar can be a season ahead of the standings until the first race.
+  const standingsYear = driverSeason?.year;
+  usePageTitle(standingsYear ? `${standingsYear} Season` : null);
 
   const loading = dl || cl || rl;
   const error = de || ce || re;
@@ -67,9 +75,9 @@ export default function Home() {
         <h1 className="text-3xl font-bold">
           <span className="text-f1-red">F1</span> Wiki
         </h1>
-        <p className="mt-1 text-f1-text-muted">
-          {currentYear} Season
-        </p>
+        {standingsYear && (
+          <p className="mt-1 text-f1-text-muted">{standingsYear} Season</p>
+        )}
       </div>
 
       {error && <ErrorMessage message={error} />}
@@ -77,34 +85,34 @@ export default function Home() {
 
       {!loading && !error && (
         <div className="space-y-8">
-          {races && <NextRaceCard races={races} />}
+          {calendar && <NextRaceCard races={calendar.data} />}
 
           <div className="grid gap-6 md:grid-cols-2">
             <div className="rounded-xl border border-f1-border bg-f1-surface p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-bold">Driver Standings</h2>
                 <Link
-                  to={`/season/${currentYear}`}
+                  to={`/season/${standingsYear}`}
                   className="text-xs text-f1-red hover:underline"
                 >
                   View all
                 </Link>
               </div>
-              {drivers && <DriverStandingsTable standings={drivers} compact />}
+              {driverSeason && <DriverStandingsTable standings={driverSeason.data} compact />}
             </div>
 
             <div className="rounded-xl border border-f1-border bg-f1-surface p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-bold">Constructor Standings</h2>
                 <Link
-                  to={`/season/${currentYear}`}
+                  to={`/season/${constructorSeason?.year}`}
                   className="text-xs text-f1-red hover:underline"
                 >
                   View all
                 </Link>
               </div>
-              {constructors && (
-                <ConstructorStandingsTable standings={constructors} compact />
+              {constructorSeason && (
+                <ConstructorStandingsTable standings={constructorSeason.data} compact />
               )}
             </div>
           </div>
@@ -124,7 +132,7 @@ export default function Home() {
               </div>
               <p className="text-lg font-bold group-hover:text-f1-red transition-colors">All Seasons</p>
               <p className="mt-1 text-sm text-f1-text-muted">
-                Every F1 championship from 1950 to {currentYear}. Race calendars, results, and standings.
+                Every F1 championship from 1950 to {calendar?.year}. Race calendars, results, and standings.
               </p>
             </Link>
             <Link
