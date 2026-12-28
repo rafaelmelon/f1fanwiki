@@ -31,7 +31,7 @@ export default function Driver() {
     () => getDriverSeasons(driverId!),
     [driverId]
   );
-  const { data: stats, loading: stl } = useFetch<DriverStats>(
+  const { data: stats, loading: stl, error: ste } = useFetch<DriverStats>(
     () => getDriverStats(driverId!),
     [driverId]
   );
@@ -122,6 +122,7 @@ export default function Driver() {
             />
           </div>
 
+          {ste && <ErrorMessage message={ste} />}
           {stats && !stl && (
             <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatCard label="Races" value={stats.races} />

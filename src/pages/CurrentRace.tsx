@@ -1,5 +1,5 @@
 import { Navigate } from "react-router-dom";
-import { getRaces } from "../lib/api";
+import { getRaces, latestSeasonWithData } from "../lib/api";
 import type { Race } from "../lib/types";
 import { useFetch } from "../lib/useFetch";
 import { usePageTitle } from "../lib/usePageTitle";
@@ -7,13 +7,10 @@ import { resolveCurrentRace } from "../lib/sessions";
 import Loader from "../components/Loader";
 import ErrorMessage from "../components/ErrorMessage";
 
-const currentYear = new Date().getFullYear().toString();
-
 export default function CurrentRace() {
   usePageTitle("Race Weekend");
   const { data: races, loading, error } = useFetch<Race[]>(
-    () => getRaces(currentYear),
-    [currentYear]
+    async () => (await latestSeasonWithData(getRaces)).data
   );
 
   if (error) return <ErrorMessage message={error} />;

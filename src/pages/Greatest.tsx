@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { GREATEST_DRIVERS, type GreatestDriver } from "../lib/greatest";
+import { GREATEST_DRIVERS, wikipediaUrl, type GreatestDriver } from "../lib/greatest";
 import DriverPhoto from "../components/DriverPhoto";
 import PinButton from "../components/PinButton";
 import SortableHeader, { type SortDir } from "../components/SortableHeader";
@@ -152,7 +152,7 @@ export default function Greatest() {
                 <td className="px-3 py-2.5">
                   <div className="flex items-center gap-3">
                     <DriverPhoto
-                      wikipediaUrl={`https://en.wikipedia.org/wiki/${d.givenName}_${d.familyName}`}
+                      wikipediaUrl={wikipediaUrl(d)}
                       name={`${d.givenName} ${d.familyName}`}
                       size="sm"
                     />
@@ -189,6 +189,7 @@ export default function Greatest() {
                       givenName: d.givenName,
                       familyName: d.familyName,
                       nationality: d.nationality,
+                      url: wikipediaUrl(d),
                     }}
                   />
                 </td>
@@ -199,7 +200,7 @@ export default function Greatest() {
       </div>
 
       <p className="mt-6 text-xs text-f1-text-muted">
-        Active drivers' career stats updated through the 2025 season; retired drivers are final. Click any driver name for live stats from the API.
+        Active drivers' career stats updated through the 2026 season; retired drivers are final. Active drivers' poles count starts from first on the grid. Click any driver name for live stats from the API.
       </p>
     </div>
   );

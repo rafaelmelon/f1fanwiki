@@ -7,8 +7,10 @@ export async function getDriverImageUrl(
   if (cached !== undefined) return cached;
 
   try {
-    const title = wikipediaUrl.split("/wiki/").pop();
-    if (!title) return null;
+    const rawTitle = wikipediaUrl.split("/wiki/").pop();
+    if (!rawTitle) return null;
+    // The API's addresses are already percent-encoded; decode so it happens once.
+    const title = decodeURIComponent(rawTitle);
 
     const res = await fetch(
       `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`
