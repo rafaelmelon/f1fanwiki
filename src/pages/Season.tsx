@@ -1,11 +1,70 @@
-import { useParams, Link } from "react-router-dom";
-import { getRaces, getDriverStandings, getConstructorStandings } from "../lib/api";
-import type { Race, DriverStanding, ConstructorStanding } from "../lib/types";
-import { useFetch } from "../lib/useFetch";
-import { usePageTitle } from "../lib/usePageTitle";
-import { DriverStandingsTable, ConstructorStandingsTable } from "../components/StandingsTable";
-import Loader from "../components/Loader";
-import ErrorMessage from "../components/ErrorMessage";
+import type { ReactNode } from "react";
+import { useParams } from "react-router-dom";
+import BackLink from "@/components/BackLink";
+import ErrorMessage from "@/components/ErrorMessage";
+import { ConstructorStandingsTable, DriverStandingsTable } from "@/components/StandingsTable";
+import TableSkeleton from "@/components/TableSkeleton";
+import TextLink from "@/components/TextLink";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getConstructorStandings, getDriverStandings, getRaces } from "@/lib/api";
+import type { ConstructorStanding, DriverStanding, Race } from "@/lib/types";
+import { useFetch } from "@/lib/useFetch";
+import { usePageTitle } from "@/lib/usePageTitle";
+
+function StandingsCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>{title}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
+function Calendar({ year, races }: { year: string; races: Race[] }) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-12">Rd</TableHead>
+          <TableHead>Race</TableHead>
+          <TableHead className="hidden sm:table-cell">Circuit</TableHead>
+          <TableHead className="text-right">Date</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {races.map((r) => (
+          <TableRow key={r.round}>
+            <TableCell className="text-muted-foreground tabular-nums">{r.round}</TableCell>
+            <TableCell>
+              <TextLink to={`/season/${year}/race/${r.round}`}>{r.raceName}</TextLink>
+            </TableCell>
+            <TableCell className="hidden text-muted-foreground sm:table-cell">
+              {r.Circuit.Location.locality}, {r.Circuit.Location.country}
+            </TableCell>
+            <TableCell className="text-right whitespace-nowrap text-muted-foreground">
+              {new Date(r.date).toLocaleDateString(undefined, {
+                month: "short",
+                day: "numeric",
+              })}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
 
 export default function Season() {
   const { year } = useParams<{ year: string }>();
@@ -29,66 +88,32 @@ export default function Season() {
 
   return (
     <div>
+      <BackLink to="/seasons">All Seasons</BackLink>
       <h1 className="mb-6 text-2xl font-bold">{year} Season</h1>
 
       {error && <ErrorMessage message={error} />}
-      {loading && <Loader />}
+      {loading && <TableSkeleton rows={16} />}
 
       {!loading && !error && (
         <div className="space-y-8">
           <section>
             <h2 className="mb-4 text-lg font-bold">Race Calendar</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-f1-border text-left text-f1-text-muted">
-                    <th className="px-3 py-2 w-12">Rd</th>
-                    <th className="px-3 py-2">Race</th>
-                    <th className="px-3 py-2 hidden sm:table-cell">Circuit</th>
-                    <th className="px-3 py-2 text-right">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {races?.map((r) => (
-                    <tr
-                      key={r.round}
-                      className="border-b border-f1-border/50 hover:bg-f1-surface-hover transition-colors"
-                    >
-                      <td className="px-3 py-2 text-f1-text-muted">{r.round}</td>
-                      <td className="px-3 py-2">
-                        <Link
-                          to={`/season/${year}/race/${r.round}`}
-                          className="hover:text-f1-red transition-colors"
-                        >
-                          {r.raceName}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2 text-f1-text-muted hidden sm:table-cell">
-                        {r.Circuit.Location.locality}, {r.Circuit.Location.country}
-                      </td>
-                      <td className="px-3 py-2 text-right text-f1-text-muted">
-                        {new Date(r.date).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {races && <Calendar year={year!} races={races} />}
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-f1-border bg-f1-surface p-5">
-              <h2 className="mb-4 font-bold">Driver Championship</h2>
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <StandingsCard title="Driver Championship">
               {drivers && <DriverStandingsTable standings={drivers} />}
-            </section>
-
-            <section className="rounded-xl border border-f1-border bg-f1-surface p-5">
-              <h2 className="mb-4 font-bold">Constructor Championship</h2>
-              {constructors && <ConstructorStandingsTable standings={constructors} />}
-            </section>
+            </StandingsCard>
+            <StandingsCard title="Constructor Championship">
+              {constructors && constructors.length > 0 ? (
+                <ConstructorStandingsTable standings={constructors} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No constructor standings for this season.
+                </p>
+              )}
+            </StandingsCard>
           </div>
         </div>
       )}

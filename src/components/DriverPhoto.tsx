@@ -39,7 +39,7 @@ export default function DriverPhoto({
 
   return (
     <div
-      className={`${sizeClasses[size]} shrink-0 overflow-hidden rounded-full border border-f1-border bg-f1-surface`}
+      className={`${sizeClasses[size]} shrink-0 overflow-hidden rounded-full border bg-card`}
     >
       {src ? (
         <img
@@ -52,7 +52,7 @@ export default function DriverPhoto({
           }`}
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-xs font-bold text-f1-text-muted">
+        <div className="flex h-full w-full items-center justify-center text-xs font-bold text-muted-foreground">
           {initials}
         </div>
       )}

@@ -1,11 +1,11 @@
 import { Navigate } from "react-router-dom";
-import { getRaces, latestSeasonWithData } from "../lib/api";
-import type { Race } from "../lib/types";
-import { useFetch } from "../lib/useFetch";
-import { usePageTitle } from "../lib/usePageTitle";
-import { resolveCurrentRace } from "../lib/sessions";
-import Loader from "../components/Loader";
-import ErrorMessage from "../components/ErrorMessage";
+import { getRaces, latestSeasonWithData } from "@/lib/api";
+import type { Race } from "@/lib/types";
+import { useFetch } from "@/lib/useFetch";
+import { usePageTitle } from "@/lib/usePageTitle";
+import { resolveCurrentRace } from "@/lib/sessions";
+import Loader from "@/components/Loader";
+import ErrorMessage from "@/components/ErrorMessage";
 
 export default function CurrentRace() {
   usePageTitle("Race Weekend");
@@ -18,7 +18,7 @@ export default function CurrentRace() {
 
   const resolved = resolveCurrentRace(races);
   if (!resolved) {
-    return <p className="text-f1-text-muted">No races scheduled.</p>;
+    return <p className="text-muted-foreground">No races scheduled.</p>;
   }
 
   return (

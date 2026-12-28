@@ -5,7 +5,7 @@ import Loader from "./components/Loader";
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-f1-bg text-f1-text">
+    <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-8">
         <Suspense fallback={<Loader />}>

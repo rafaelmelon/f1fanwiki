@@ -1,4 +1,5 @@
-import { getChampionRecord } from "../lib/champions";
+import { Badge } from "@/components/ui/badge";
+import { getChampionRecord } from "@/lib/champions";
 
 interface DriverLabelsProps {
   driverId: string;
@@ -9,22 +10,16 @@ interface DriverLabelsProps {
 export default function DriverLabels({ driverId, isActive, wins }: DriverLabelsProps) {
   const champion = getChampionRecord(driverId);
 
+  if (!isActive && !champion && !wins) return null;
+
   return (
     <span className="inline-flex flex-wrap gap-1">
-      {isActive && (
-        <span className="rounded-full bg-emerald-900/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-800">
-          Active
-        </span>
-      )}
-      {champion && (
-        <span className="rounded-full bg-amber-900/50 px-2 py-0.5 text-[10px] font-semibold text-amber-400 border border-amber-800">
-          {champion.titles}x WDC
-        </span>
-      )}
+      {isActive && <Badge variant="success">Active</Badge>}
+      {champion && <Badge variant="gold">{champion.titles}x WDC</Badge>}
       {wins !== undefined && wins > 0 && (
-        <span className="rounded-full bg-sky-900/50 px-2 py-0.5 text-[10px] font-semibold text-sky-400 border border-sky-800">
+        <Badge variant="info">
           {wins} {wins === 1 ? "victory" : "victories"}
-        </span>
+        </Badge>
       )}
     </span>
   );

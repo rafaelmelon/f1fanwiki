@@ -25,4 +25,23 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Kit files export their style variants next to the component.
+    files: ['src/components/ui/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/components/ui/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'JSXOpeningElement[name.name=/^(button|input|select|textarea|table|thead|tbody|tr|th|td|dialog)$/]',
+          message: 'Use the component kit (src/components/ui) instead of this raw element.',
+        },
+      ],
+    },
+  },
 )

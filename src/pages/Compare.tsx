@@ -1,12 +1,30 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { cn } from "cn";
 import { Link } from "react-router-dom";
-import { getDriverStats } from "../lib/api";
-import type { DriverStats } from "../lib/api";
-import { getPinnedDrivers, unpinDriver, type PinnedDriver } from "../lib/favorites";
-import { usePageTitle } from "../lib/usePageTitle";
-import Loader from "../components/Loader";
-import ErrorMessage from "../components/ErrorMessage";
-import DriverPhoto from "../components/DriverPhoto";
+import DriverPhoto from "@/components/DriverPhoto";
+import ErrorMessage from "@/components/ErrorMessage";
+import Loader from "@/components/Loader";
+import TextLink from "@/components/TextLink";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getDriverStats, type DriverStats } from "@/lib/api";
+import { getPinnedDrivers, unpinDriver, type PinnedDriver } from "@/lib/favorites";
+import { usePageTitle } from "@/lib/usePageTitle";
+
+const STAT_ROWS: { label: string; key: keyof DriverStats }[] = [
+  { label: "Races", key: "races" },
+  { label: "Wins", key: "wins" },
+  { label: "Podiums", key: "podiums" },
+  { label: "Seasons", key: "seasons" },
+];
 
 interface DriverWithStats extends PinnedDriver {
   stats: DriverStats | null;
@@ -65,25 +83,17 @@ export default function Compare() {
 
   if (drivers.length === 0) {
     return (
-      <div className="text-center py-20">
-        <h1 className="text-2xl font-bold mb-4">Compare Drivers</h1>
-        <p className="text-f1-text-muted mb-6">
-          No drivers pinned yet. Go to the{" "}
-          <Link to="/drivers" className="text-f1-red hover:underline">
-            Drivers
-          </Link>{" "}
-          page and pin drivers to compare them here.
+      <div className="py-20 text-center">
+        <h1 className="mb-4 text-2xl font-bold">Compare Drivers</h1>
+        <p className="mb-6 text-muted-foreground">
+          No drivers pinned yet. Pin drivers to compare them here.
         </p>
+        <Button asChild>
+          <Link to="/drivers">Choose drivers</Link>
+        </Button>
       </div>
     );
   }
-
-  const statRows: { label: string; key: keyof DriverStats }[] = [
-    { label: "Races", key: "races" },
-    { label: "Wins", key: "wins" },
-    { label: "Podiums", key: "podiums" },
-    { label: "Seasons", key: "seasons" },
-  ];
 
   const allLoaded = drivers.every((d) => !d.loading);
 
@@ -93,97 +103,77 @@ export default function Compare() {
 
       {error && <ErrorMessage message={error} />}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-f1-border text-left text-f1-text-muted">
-              <th className="px-3 py-2 w-28"></th>
-              {drivers.map((d) => (
-                <th key={d.driverId} className="px-4 py-4 text-center">
-                  <div className="flex flex-col items-center gap-2">
-                    {d.url && (
-                      <DriverPhoto
-                        wikipediaUrl={d.url}
-                        name={`${d.givenName} ${d.familyName}`}
-                        size="lg"
-                      />
-                    )}
-                    <div>
-                      <Link
-                        to={`/driver/${d.driverId}`}
-                        className="text-f1-text hover:text-f1-red transition-colors font-bold"
-                      >
-                        {d.givenName} {d.familyName}
-                      </Link>
-                      {d.code && (
-                        <span className="ml-1 text-f1-text-muted font-normal">
-                          ({d.code})
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-b border-f1-border/50">
-              <td className="px-3 py-2 text-f1-text-muted">Nationality</td>
-              {drivers.map((d) => (
-                <td key={d.driverId} className="px-3 py-2 text-center">
-                  {d.nationality}
-                </td>
-              ))}
-            </tr>
-            {statRows.map(({ label, key }) => {
-              const values = allLoaded
-                ? drivers.map((d) => d.stats?.[key] ?? 0)
-                : [];
-              const maxVal = values.length > 0 ? Math.max(...values) : 0;
-
-              return (
-                <tr
-                  key={key}
-                  className="border-b border-f1-border/50 hover:bg-f1-surface-hover transition-colors"
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="sm:w-28">
+              <span className="sr-only">Statistic</span>
+            </TableHead>
+            {drivers.map((d) => (
+              <TableHead key={d.driverId} className="h-auto py-4 text-center whitespace-normal">
+                <div className="flex flex-col items-center gap-2">
+                  {d.url && (
+                    <DriverPhoto
+                      wikipediaUrl={d.url}
+                      name={`${d.givenName} ${d.familyName}`}
+                      size="lg"
+                    />
+                  )}
+                  <TextLink to={`/driver/${d.driverId}`} className="font-bold text-foreground">
+                    {d.givenName} {d.familyName}
+                  </TextLink>
+                </div>
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell className="text-muted-foreground">Nationality</TableCell>
+            {drivers.map((d) => (
+              <TableCell key={d.driverId} className="text-center">
+                {d.nationality}
+              </TableCell>
+            ))}
+          </TableRow>
+          {STAT_ROWS.map(({ label, key }) => {
+            const best = Math.max(...drivers.map((d) => d.stats?.[key] ?? 0));
+            return (
+              <TableRow key={key}>
+                <TableCell className="text-muted-foreground">{label}</TableCell>
+                {drivers.map((d) => {
+                  const value = d.stats?.[key];
+                  const isBest = allLoaded && best > 0 && value === best;
+                  return (
+                    <TableCell
+                      key={d.driverId}
+                      className={cn("text-center tabular-nums", isBest && "font-bold text-primary")}
+                    >
+                      {d.loading ? <Skeleton className="mx-auto h-5 w-10" /> : (value ?? "-")}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            );
+          })}
+          <TableRow>
+            <TableCell />
+            {drivers.map((d) => (
+              <TableCell key={d.driverId} className="text-center">
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="text-muted-foreground"
+                  aria-label={`Remove ${d.givenName} ${d.familyName}`}
+                  onClick={() => handleRemove(d.driverId)}
                 >
-                  <td className="px-3 py-2 text-f1-text-muted">{label}</td>
-                  {drivers.map((d) => {
-                    const val = d.stats?.[key] ?? 0;
-                    const isBest = allLoaded && val === maxVal && maxVal > 0;
-                    return (
-                      <td
-                        key={d.driverId}
-                        className={`px-3 py-2 text-center font-mono ${
-                          d.loading
-                            ? "text-f1-text-muted"
-                            : isBest
-                              ? "text-f1-red font-bold"
-                              : ""
-                        }`}
-                      >
-                        {d.loading ? "..." : val}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-            <tr>
-              <td className="px-3 py-3"></td>
-              {drivers.map((d) => (
-                <td key={d.driverId} className="px-3 py-3 text-center">
-                  <button
-                    onClick={() => handleRemove(d.driverId)}
-                    className="text-xs text-f1-text-muted hover:text-f1-red transition-colors"
-                  >
-                    Remove
-                  </button>
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                  Remove
+                </Button>
+              </TableCell>
+            ))}
+          </TableRow>
+        </TableBody>
+      </Table>
     </div>
   );
 }

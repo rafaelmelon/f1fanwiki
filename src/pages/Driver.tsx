@@ -1,21 +1,46 @@
-import { useParams, Link } from "react-router-dom";
-import { getDriver, getDriverSeasons, getDriverStats, getCurrentDriverIds } from "../lib/api";
-import type { Driver as DriverType, Season } from "../lib/types";
-import type { DriverStats } from "../lib/api";
-import { useFetch } from "../lib/useFetch";
-import { usePageTitle } from "../lib/usePageTitle";
-import { getChampionRecord } from "../lib/champions";
-import Loader from "../components/Loader";
-import ErrorMessage from "../components/ErrorMessage";
-import PinButton from "../components/PinButton";
-import DriverLabels from "../components/DriverLabels";
-import DriverPhoto from "../components/DriverPhoto";
+import { ExternalLink } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import BackLink from "@/components/BackLink";
+import DriverLabels from "@/components/DriverLabels";
+import DriverPhoto from "@/components/DriverPhoto";
+import ErrorMessage from "@/components/ErrorMessage";
+import Loader from "@/components/Loader";
+import PinButton from "@/components/PinButton";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  getCurrentDriverIds,
+  getDriver,
+  getDriverSeasons,
+  getDriverStats,
+  type DriverStats,
+} from "@/lib/api";
+import { getChampionRecord } from "@/lib/champions";
+import type { Driver as DriverType, Season } from "@/lib/types";
+import { useFetch } from "@/lib/useFetch";
+import { usePageTitle } from "@/lib/usePageTitle";
 
-function StatCard({ label, value }: { label: string; value: number }) {
+const STATS: { label: string; key: keyof DriverStats }[] = [
+  { label: "Races", key: "races" },
+  { label: "Wins", key: "wins" },
+  { label: "Podiums", key: "podiums" },
+  { label: "Seasons", key: "seasons" },
+];
+
+function StatCards({ stats }: { stats: DriverStats | null }) {
   return (
-    <div className="rounded-lg border border-f1-border bg-f1-surface px-4 py-3 text-center">
-      <p className="text-2xl font-bold">{value}</p>
-      <p className="text-xs text-f1-text-muted">{label}</p>
+    <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {STATS.map(({ label, key }) => (
+        <Card key={key} className="gap-0 rounded-lg py-3 text-center">
+          {stats ? (
+            <p className="text-2xl font-bold tabular-nums">{stats[key]}</p>
+          ) : (
+            <Skeleton className="mx-auto h-8 w-16" />
+          )}
+          <p className="text-xs text-muted-foreground">{label}</p>
+        </Card>
+      ))}
     </div>
   );
 }
@@ -44,16 +69,18 @@ export default function Driver() {
   const champion = driverId ? getChampionRecord(driverId) : undefined;
   const isActive = activeIds?.has(driverId!) ?? false;
 
+  const facts = driver
+    ? [
+        driver.nationality,
+        driver.dateOfBirth && `Born ${driver.dateOfBirth}`,
+        driver.permanentNumber && `#${driver.permanentNumber}`,
+        driver.code,
+      ].filter(Boolean)
+    : [];
+
   return (
     <div>
-      <div className="mb-1">
-        <Link
-          to="/drivers"
-          className="text-sm text-f1-text-muted hover:text-f1-red transition-colors"
-        >
-          &larr; All Drivers
-        </Link>
-      </div>
+      <BackLink to="/drivers">All Drivers</BackLink>
 
       {error && <ErrorMessage message={error} />}
       {loading && <Loader />}
@@ -68,46 +95,28 @@ export default function Driver() {
                 size="lg"
               />
               <div>
-              <h1 className="text-2xl font-bold">
-                {driver.givenName} {driver.familyName}
-              </h1>
-              <div className="mt-2 flex flex-wrap gap-3 text-sm text-f1-text-muted">
-                <span>{driver.nationality}</span>
-                <span>&middot;</span>
-                <span>Born {driver.dateOfBirth}</span>
-                {driver.permanentNumber && (
-                  <>
-                    <span>&middot;</span>
-                    <span>#{driver.permanentNumber}</span>
-                  </>
-                )}
-                {driver.code && (
-                  <>
-                    <span>&middot;</span>
-                    <span>{driver.code}</span>
-                  </>
-                )}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <DriverLabels
-                  driverId={driver.driverId}
-                  isActive={isActive}
-                  wins={stats?.wins}
-                />
-                {champion && (
-                  <span className="text-xs text-amber-400/70">
-                    ({champion.years.join(", ")})
-                  </span>
-                )}
-              </div>
-              <a
-                href={driver.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-block text-sm text-f1-red hover:underline"
-              >
-                Wikipedia &rarr;
-              </a>
+                <h1 className="text-2xl font-bold">
+                  {driver.givenName} {driver.familyName}
+                </h1>
+                <p className="mt-2 text-sm text-muted-foreground">{facts.join(" · ")}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <DriverLabels
+                    driverId={driver.driverId}
+                    isActive={isActive}
+                    wins={stats?.wins}
+                  />
+                  {champion && (
+                    <span className="text-xs text-amber-400/70">
+                      ({champion.years.join(", ")})
+                    </span>
+                  )}
+                </div>
+                <Button asChild variant="link" className="mt-2 h-auto p-0 has-[>svg]:px-0">
+                  <a href={driver.url} target="_blank" rel="noopener noreferrer">
+                    Wikipedia
+                    <ExternalLink className="size-3.5" />
+                  </a>
+                </Button>
               </div>
             </div>
             <PinButton
@@ -122,40 +131,16 @@ export default function Driver() {
             />
           </div>
 
-          {ste && <ErrorMessage message={ste} />}
-          {stats && !stl && (
-            <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatCard label="Races" value={stats.races} />
-              <StatCard label="Wins" value={stats.wins} />
-              <StatCard label="Podiums" value={stats.podiums} />
-              <StatCard label="Seasons" value={stats.seasons} />
-            </div>
-          )}
-          {stl && (
-            <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[...Array(4)].map((_, i) => (
-                <div
-                  key={i}
-                  className="h-[72px] animate-pulse rounded-lg border border-f1-border bg-f1-surface"
-                />
-              ))}
-            </div>
-          )}
+          {ste ? <ErrorMessage message={ste} /> : <StatCards stats={stl ? null : stats} />}
 
           {seasons && seasons.length > 0 && (
             <section>
-              <h2 className="mb-4 text-lg font-bold">
-                Seasons ({seasons.length})
-              </h2>
+              <h2 className="mb-4 text-lg font-bold">Seasons ({seasons.length})</h2>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
                 {[...seasons].reverse().map((s) => (
-                  <Link
-                    key={s.season}
-                    to={`/season/${s.season}`}
-                    className="rounded-lg border border-f1-border bg-f1-surface px-2 py-3 text-center font-mono text-sm hover:border-f1-red/50 hover:bg-f1-surface-hover transition-colors"
-                  >
-                    {s.season}
-                  </Link>
+                  <Button key={s.season} asChild variant="outline" className="tabular-nums">
+                    <Link to={`/season/${s.season}`}>{s.season}</Link>
+                  </Button>
                 ))}
               </div>
             </section>
@@ -164,7 +149,7 @@ export default function Driver() {
       )}
 
       {!loading && !error && !driver && (
-        <p className="text-f1-text-muted">Driver not found.</p>
+        <p className="text-muted-foreground">Driver not found.</p>
       )}
     </div>
   );

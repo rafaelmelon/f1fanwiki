@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 interface Props {
   children: ReactNode;
@@ -24,18 +25,19 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="mx-auto max-w-md px-4 py-20 text-center">
           <h1 className="text-2xl font-bold">Something went wrong</h1>
-          <p className="mt-2 text-f1-text-muted">
+          <p className="mt-2 text-muted-foreground">
             An unexpected error occurred while rendering this page.
           </p>
-          <button
+          <Button
+            variant="outline"
+            className="mt-6"
             onClick={() => {
               this.setState({ error: null });
               window.location.reload();
             }}
-            className="mt-6 rounded-lg border border-f1-border px-4 py-2 text-sm hover:border-f1-red/50 hover:text-f1-red transition-colors"
           >
             Reload
-          </button>
+          </Button>
         </div>
       );
     }
