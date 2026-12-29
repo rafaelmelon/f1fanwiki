@@ -25,7 +25,7 @@ export function DriverStandingsTable({
         <TableRow>
           <TableHead className="w-12">#</TableHead>
           <TableHead>Driver</TableHead>
-          {!compact && <TableHead>Team</TableHead>}
+          {!compact && <TableHead className="hidden sm:table-cell">Team</TableHead>}
           <TableHead className="text-right">Pts</TableHead>
           <TableHead className="text-right">Wins</TableHead>
         </TableRow>
@@ -40,7 +40,7 @@ export function DriverStandingsTable({
               </TextLink>
             </TableCell>
             {!compact && (
-              <TableCell className="text-muted-foreground">
+              <TableCell className="hidden text-muted-foreground sm:table-cell">
                 {s.Constructors[0] && <ConstructorLink team={s.Constructors[0]} />}
               </TableCell>
             )}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import BackLink from "@/components/BackLink";
+import SeasonPoints from "@/components/season/SeasonPoints";
 import ErrorMessage from "@/components/ErrorMessage";
 import { ConstructorStandingsTable, DriverStandingsTable } from "@/components/StandingsTable";
 import TableSkeleton from "@/components/TableSkeleton";
@@ -103,7 +104,14 @@ export default function Season() {
             {races && <Calendar year={year!} races={races} />}
           </section>
 
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          {drivers && drivers.length > 0 && (
+            <section>
+              <h2 className="mb-4 text-lg font-bold">Points by Race</h2>
+              <SeasonPoints year={year!} standings={drivers} />
+            </section>
+          )}
+
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <StandingsCard title="Driver Championship">
               {drivers && <DriverStandingsTable standings={drivers} />}
             </StandingsCard>

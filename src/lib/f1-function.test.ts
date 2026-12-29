@@ -28,6 +28,7 @@ describe("api/f1 function", () => {
     ["path=/constructors/cooper-climax/results/2.json&limit=100&offset=0", "/constructors/cooper-climax/results/2.json?limit=100&offset=0"],
     ["path=/current/constructors/ferrari/drivers.json", "/current/constructors/ferrari/drivers.json"],
     ["path=/circuits/monza/results/1.json&limit=100&offset=0", "/circuits/monza/results/1.json?limit=100&offset=0"],
+    ["path=/2026/sprint.json&limit=100&offset=100", "/2026/sprint.json?limit=100&offset=100"],
     ["path=/2026/5.json", "/2026/5.json"],
   ])("AC-FONE-020 passes on %s", async (query, expected) => {
     const res = await ask(query);
