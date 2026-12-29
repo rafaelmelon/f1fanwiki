@@ -217,13 +217,30 @@ export async function getDriverStats(driverId: string): Promise<DriverStats> {
   return { ...totals, seasons: seasons.length };
 }
 
-/** Career totals plus poles, counted as starts from first on the grid. */
+/** Starts from first on the grid. */
+function countPoles(driverId: string): Promise<number> {
+  return countResults(driverId, "grid/1/results");
+}
+
+export interface ComparisonStats extends DriverStats {
+  poles: number;
+  /** Races won, in %. */
+  winRate: number;
+}
+
+export async function getComparisonStats(driverId: string): Promise<ComparisonStats> {
+  const [stats, poles] = await Promise.all([getDriverStats(driverId), countPoles(driverId)]);
+  const winRate = stats.races > 0 ? (stats.wins / stats.races) * 100 : 0;
+  return { ...stats, poles, winRate };
+}
+
+/** Career totals plus poles. */
 export async function getChampionStats(
   driverId: string
 ): Promise<CareerTotals & { poles: number }> {
   const [totals, poles] = await Promise.all([
     getCareerTotals(driverId),
-    countResults(driverId, "grid/1/results"),
+    countPoles(driverId),
   ]);
   return { ...totals, poles };
 }
