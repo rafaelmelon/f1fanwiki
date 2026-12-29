@@ -1,3 +1,4 @@
+import ConstructorLink from "@/components/ConstructorLink";
 import TextLink from "@/components/TextLink";
 import {
   Table,
@@ -39,7 +40,9 @@ export function DriverStandingsTable({
               </TextLink>
             </TableCell>
             {!compact && (
-              <TableCell className="text-muted-foreground">{s.Constructors[0]?.name}</TableCell>
+              <TableCell className="text-muted-foreground">
+                {s.Constructors[0] && <ConstructorLink team={s.Constructors[0]} />}
+              </TableCell>
             )}
             <TableCell className="text-right font-semibold tabular-nums">{s.points}</TableCell>
             <TableCell className="text-right tabular-nums">{s.wins}</TableCell>
@@ -73,7 +76,9 @@ export function ConstructorStandingsTable({
         {items.map((s) => (
           <TableRow key={s.Constructor.constructorId}>
             <TableCell className="text-muted-foreground tabular-nums">{s.position}</TableCell>
-            <TableCell>{s.Constructor.name}</TableCell>
+            <TableCell>
+              <ConstructorLink team={s.Constructor} />
+            </TableCell>
             <TableCell className="text-right font-semibold tabular-nums">{s.points}</TableCell>
             <TableCell className="text-right tabular-nums">{s.wins}</TableCell>
           </TableRow>

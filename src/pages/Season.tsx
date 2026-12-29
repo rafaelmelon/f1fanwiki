@@ -51,7 +51,9 @@ function Calendar({ year, races }: { year: string; races: Race[] }) {
               <TextLink to={`/season/${year}/race/${r.round}`}>{r.raceName}</TextLink>
             </TableCell>
             <TableCell className="hidden text-muted-foreground sm:table-cell">
-              {r.Circuit.Location.locality}, {r.Circuit.Location.country}
+              <TextLink to={`/circuit/${r.Circuit.circuitId}`}>
+                {r.Circuit.Location.locality}, {r.Circuit.Location.country}
+              </TextLink>
             </TableCell>
             <TableCell className="text-right whitespace-nowrap text-muted-foreground">
               {new Date(r.date).toLocaleDateString(undefined, {

@@ -5,6 +5,7 @@ import ErrorMessage from "@/components/ErrorMessage";
 import Loader from "@/components/Loader";
 import { PitStopsTable, QualifyingTable, ResultsTable } from "@/components/race/ResultTables";
 import SessionTimeline from "@/components/race/SessionTimeline";
+import TextLink from "@/components/TextLink";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -132,7 +133,10 @@ export default function Race() {
               )}
             </div>
             <p className="mt-1 text-muted-foreground">
-              {race.Circuit.circuitName} &middot; {race.Circuit.Location.locality},{" "}
+              <TextLink to={`/circuit/${race.Circuit.circuitId}`}>
+                {race.Circuit.circuitName}
+              </TextLink>{" "}
+              &middot; {race.Circuit.Location.locality},{" "}
               {race.Circuit.Location.country}
             </p>
             {weekend && !weekend.isLive && weekend.nextSession?.start && (

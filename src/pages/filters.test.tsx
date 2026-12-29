@@ -34,6 +34,7 @@ describe("page filters", () => {
     vi.mocked(getCurrentCircuitIds).mockResolvedValue(new Set(["monza", "spa"]));
     render(<Circuits />, { wrapper: MemoryRouter });
     await screen.findByText("Imola");
+    expect(screen.getByRole("link", { name: "Imola" })).toHaveAttribute("href", "/circuit/imola");
 
     await choose("Status", "Historic (No Longer Used)");
     expect(screen.getByText("Imola")).toBeInTheDocument();

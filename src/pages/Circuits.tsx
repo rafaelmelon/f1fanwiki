@@ -5,6 +5,7 @@ import FilterSelect, { ALL } from "@/components/FilterSelect";
 import SearchInput from "@/components/SearchInput";
 import SortableHeader from "@/components/SortableHeader";
 import TableSkeleton from "@/components/TableSkeleton";
+import TextLink from "@/components/TextLink";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,7 +41,9 @@ function CircuitRow({ circuit: c, isActive }: { circuit: Circuit; isActive: bool
   return (
     <TableRow>
       <TableCell>
-        <span className="font-medium">{c.circuitName}</span>
+        <TextLink to={`/circuit/${c.circuitId}`} className="font-medium">
+          {c.circuitName}
+        </TextLink>
         {isActive && (
           <Badge variant="success" className="ml-2 sm:hidden">
             Active
