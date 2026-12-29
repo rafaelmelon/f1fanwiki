@@ -1,3 +1,4 @@
+import ConstructorLink from "@/components/ConstructorLink";
 import TextLink from "@/components/TextLink";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -60,7 +61,7 @@ export function ResultsTable({ results }: { results: RaceResult[] }) {
               )}
             </TableCell>
             <TableCell className="hidden text-muted-foreground sm:table-cell">
-              {r.Constructor.name}
+              <ConstructorLink team={r.Constructor} />
             </TableCell>
             <TableCell className={`hidden sm:table-cell ${mutedRight}`}>{r.grid}</TableCell>
             <TableCell className={`hidden md:table-cell ${mutedRight}`}>{r.laps}</TableCell>
@@ -96,7 +97,7 @@ export function QualifyingTable({ results }: { results: QualifyingResult[] }) {
               <DriverLink driver={r.Driver} />
             </TableCell>
             <TableCell className="hidden text-muted-foreground sm:table-cell">
-              {r.Constructor.name}
+              <ConstructorLink team={r.Constructor} />
             </TableCell>
             <TableCell className={mutedRight}>{r.Q1 ?? "-"}</TableCell>
             <TableCell className={`hidden sm:table-cell ${mutedRight}`}>{r.Q2 ?? "-"}</TableCell>

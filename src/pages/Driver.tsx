@@ -1,14 +1,13 @@
-import { ExternalLink } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import BackLink from "@/components/BackLink";
 import DriverLabels from "@/components/DriverLabels";
 import DriverPhoto from "@/components/DriverPhoto";
 import ErrorMessage from "@/components/ErrorMessage";
 import Loader from "@/components/Loader";
 import PinButton from "@/components/PinButton";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import SeasonGrid from "@/components/SeasonGrid";
+import StatCards from "@/components/StatCards";
+import WikipediaLink from "@/components/WikipediaLink";
 import {
   getCurrentDriverIds,
   getDriver,
@@ -21,30 +20,6 @@ import { useChampions } from "@/lib/useChampions";
 import { useFetch } from "@/lib/useFetch";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-const STATS: { label: string; key: keyof DriverStats }[] = [
-  { label: "Races", key: "races" },
-  { label: "Wins", key: "wins" },
-  { label: "Podiums", key: "podiums" },
-  { label: "Seasons", key: "seasons" },
-];
-
-function StatCards({ stats }: { stats: DriverStats | null }) {
-  return (
-    <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {STATS.map(({ label, key }) => (
-        <Card key={key} className="gap-0 rounded-lg py-3 text-center">
-          {stats ? (
-            <p className="text-2xl font-bold tabular-nums">{stats[key]}</p>
-          ) : (
-            <Skeleton className="mx-auto h-8 w-16" />
-          )}
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 export default function Driver() {
   const { driverId } = useParams<{ driverId: string }>();
 
@@ -56,7 +31,7 @@ export default function Driver() {
     () => getDriverSeasons(driverId!),
     [driverId]
   );
-  const { data: stats, loading: stl, error: ste } = useFetch<DriverStats>(
+  const { data: stats, error: ste } = useFetch<DriverStats>(
     () => getDriverStats(driverId!),
     [driverId]
   );
@@ -111,12 +86,7 @@ export default function Driver() {
                     </span>
                   )}
                 </div>
-                <Button asChild variant="link" className="mt-2 h-auto p-0 has-[>svg]:px-0">
-                  <a href={driver.url} target="_blank" rel="noopener noreferrer">
-                    Wikipedia
-                    <ExternalLink className="size-3.5" />
-                  </a>
-                </Button>
+                <WikipediaLink url={driver.url} />
               </div>
             </div>
             <PinButton
@@ -131,20 +101,20 @@ export default function Driver() {
             />
           </div>
 
-          {ste ? <ErrorMessage message={ste} /> : <StatCards stats={stl ? null : stats} />}
-
-          {seasons && seasons.length > 0 && (
-            <section>
-              <h2 className="mb-4 text-lg font-bold">Seasons ({seasons.length})</h2>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
-                {[...seasons].reverse().map((s) => (
-                  <Button key={s.season} asChild variant="outline" className="tabular-nums">
-                    <Link to={`/season/${s.season}`}>{s.season}</Link>
-                  </Button>
-                ))}
-              </div>
-            </section>
+          {ste ? (
+            <ErrorMessage message={ste} />
+          ) : (
+            <StatCards
+              stats={[
+                { label: "Races", value: stats?.races },
+                { label: "Wins", value: stats?.wins },
+                { label: "Podiums", value: stats?.podiums },
+                { label: "Seasons", value: stats?.seasons },
+              ]}
+            />
           )}
+
+          {seasons && <SeasonGrid seasons={seasons} />}
         </>
       )}
 

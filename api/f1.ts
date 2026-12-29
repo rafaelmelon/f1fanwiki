@@ -13,7 +13,7 @@ const USER_AGENT = "F1FanWiki/1.0";
 
 const YEAR = "(?:19|20)\\d{2}";
 const ROUND = "\\d{1,2}";
-const DRIVER = "[A-Za-z0-9_-]{1,40}";
+const ID = "[A-Za-z0-9_-]{1,40}";
 
 /** The queries the app makes. Anything else is rejected. */
 const ALLOWED_PATHS = [
@@ -23,8 +23,13 @@ const ALLOWED_PATHS = [
   `/${YEAR}/(?:driverStandings|constructorStandings|results)\\.json`,
   `/${YEAR}/${ROUND}\\.json`,
   `/${YEAR}/${ROUND}/(?:results|qualifying|sprint|pitstops)\\.json`,
-  `/drivers/${DRIVER}\\.json`,
-  `/drivers/${DRIVER}/(?:seasons|results|results/[123]|grid/1/results)\\.json`,
+  `/drivers/${ID}\\.json`,
+  `/drivers/${ID}/(?:seasons|results|results/[123]|grid/1/results)\\.json`,
+  `/constructors/${ID}\\.json`,
+  `/constructors/${ID}/(?:seasons|results/[123]|grid/1/results)\\.json`,
+  `/current/constructors/${ID}/drivers\\.json`,
+  `/circuits/${ID}\\.json`,
+  `/circuits/${ID}/results/1\\.json`,
 ].map((pattern) => new RegExp(`^${pattern}$`));
 
 const ALLOWED_PARAMS: Record<string, RegExp> = {

@@ -25,6 +25,9 @@ describe("api/f1 function", () => {
     ["path=/2025/24/pitstops.json&limit=100&offset=100", "/2025/24/pitstops.json?limit=100&offset=100"],
     ["path=/drivers/max_verstappen/grid/1/results.json&limit=0", "/drivers/max_verstappen/grid/1/results.json?limit=0"],
     ["path=/2026/results.json&limit=100&offset=400", "/2026/results.json?limit=100&offset=400"],
+    ["path=/constructors/cooper-climax/results/2.json&limit=100&offset=0", "/constructors/cooper-climax/results/2.json?limit=100&offset=0"],
+    ["path=/current/constructors/ferrari/drivers.json", "/current/constructors/ferrari/drivers.json"],
+    ["path=/circuits/monza/results/1.json&limit=100&offset=0", "/circuits/monza/results/1.json?limit=100&offset=0"],
     ["path=/2026/5.json", "/2026/5.json"],
   ])("AC-FONE-020 passes on %s", async (query, expected) => {
     const res = await ask(query);
@@ -78,6 +81,7 @@ describe("api/f1 function", () => {
     ["/2026/driverStandings.json", 120],
     ["/current/drivers.json", 1800],
     ["/drivers/hamilton/results.json", 1800],
+    ["/circuits/monza/results/1.json", 1800],
   ])("AC-FONE-021 shares %s for %i seconds", async (path, seconds) => {
     const res = await ask(`path=${path}`);
 

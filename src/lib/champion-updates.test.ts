@@ -6,12 +6,15 @@ import {
   getSeasonLeader,
   getSeasonResults,
 } from "./api";
-import { LISTED_CHAMPIONS, loadChampions } from "./champion-updates";
+import { getSeasonTopConstructor } from "./api-profiles";
+import { LISTED_CHAMPIONS, loadChampions, loadConstructorTitles } from "./champion-updates";
+import { CONSTRUCTOR_CHAMPIONS } from "./constructor-champions";
 import { GREATEST_DRIVERS } from "./greatest";
 import { loadGreatest } from "./greatest-updates";
 import type { Driver, Race, RaceResult } from "./types";
 
 vi.mock("./api");
+vi.mock("./api-profiles");
 
 const person = (driverId: string, givenName: string, familyName: string): Driver => ({
   driverId,
@@ -76,6 +79,28 @@ describe("automatic champions", () => {
 
     expect(await loadChampions()).toEqual(LISTED_CHAMPIONS);
     expect(getRaces).not.toHaveBeenCalled();
+  });
+});
+
+describe("constructors' titles", () => {
+  it("AC-FONE-033 stores exactly one champion per season from 1958 to 2026", () => {
+    const years = Object.values(CONSTRUCTOR_CHAMPIONS).flat().sort((a, b) => a - b);
+    expect(years).toEqual(Array.from({ length: 69 }, (_, i) => 1958 + i));
+  });
+
+  it.each([
+    ["once the season is over", "2027-12-06T08:00:00Z", "mclaren", true],
+    ["but not before", "2027-12-04T20:00:00Z", "mclaren", false],
+    ["and only to the winner", "2027-12-06T08:00:00Z", "ferrari", false],
+  ])("AC-FONE-033 adds a title %s", async (_, now, id, added) => {
+    on(now);
+    season(piastri);
+    vi.mocked(getSeasonTopConstructor).mockResolvedValue({ round: "24", id: "mclaren" });
+
+    expect(await loadConstructorTitles(id)).toEqual([
+      ...CONSTRUCTOR_CHAMPIONS[id],
+      ...(added ? [2027] : []),
+    ]);
   });
 });
 
