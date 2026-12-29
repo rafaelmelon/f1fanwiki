@@ -1,10 +1,14 @@
+import { waitForTurn } from "./rate-limit";
+
 const BASE = "https://api.jolpi.ca/ergast/f1";
+/** Our own function (api/f1.ts), whose answers are cached for every visitor. */
+const SHARED_CACHE = "/api/f1";
+const SHARED_CACHE_TIMEOUT_MS = 5000;
 const CACHE_TTL = 5 * 60 * 1000;
 // Jolpica is rate-limited (~4 req/s burst). Cap concurrency to stay polite
 // while still letting independent requests run in parallel.
 const MAX_CONCURRENT = 4;
 
-const MAX_PER_SECOND = 4;
 const RETRY_DELAYS_MS = [1000, 2000, 4000];
 /** Largest page the API accepts; without a limit it returns only 30 rows. */
 const PAGE_SIZE = 100;
@@ -78,18 +82,6 @@ export function invalidateCache(substring: string): void {
   }
 }
 
-/** Start times of the latest requests, including those still waiting their turn. */
-let recentStarts: number[] = [];
-
-/** Waits until starting a request keeps us within MAX_PER_SECOND. */
-async function waitForTurn(): Promise<void> {
-  const now = performance.now();
-  const oldest = recentStarts.length < MAX_PER_SECOND ? 0 : recentStarts[0] + 1000;
-  const start = Math.max(now, oldest);
-  recentStarts = [...recentStarts, start].slice(-MAX_PER_SECOND);
-  if (start > now) await new Promise((resolve) => setTimeout(resolve, start - now));
-}
-
 /** Retries only when rate-limited, waiting longer each time. */
 async function fetchWithRetry(url: string): Promise<Response> {
   await waitForTurn();
@@ -101,6 +93,34 @@ async function fetchWithRetry(url: string): Promise<Response> {
     res = await fetch(url);
   }
   return res;
+}
+
+interface ApiResponse {
+  MRData?: unknown;
+}
+
+/** Asks our shared cache. Returns undefined on any problem, never throws. */
+async function fetchShared(path: string): Promise<unknown> {
+  const [resource, query] = path.split("?");
+  try {
+    const res = await fetch(`${SHARED_CACHE}?path=${resource}${query ? `&${query}` : ""}`, {
+      signal: AbortSignal.timeout(SHARED_CACHE_TIMEOUT_MS),
+    });
+    if (!res.ok) return undefined;
+    return ((await res.json()) as ApiResponse).MRData;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Asks the F1 data API from the visitor's browser, within its rate limit. */
+async function fetchDirect(path: string): Promise<unknown> {
+  const res = await fetchWithRetry(`${BASE}${path}`);
+  if (res.status === 429) {
+    throw new Error("The F1 data service is busy. Please try again in a minute.");
+  }
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  return ((await res.json()) as ApiResponse).MRData;
 }
 
 export async function fetchApi<T>(path: string): Promise<T> {
@@ -117,13 +137,7 @@ export async function fetchApi<T>(path: string): Promise<T> {
   const request = (async () => {
     await acquire();
     try {
-      const res = await fetchWithRetry(`${BASE}${path}`);
-      if (res.status === 429) {
-        throw new Error("The F1 data service is busy. Please try again in a minute.");
-      }
-      if (!res.ok) throw new Error(`API error: ${res.status}`);
-      const json = await res.json();
-      const data = json.MRData as T;
+      const data = ((await fetchShared(path)) ?? (await fetchDirect(path))) as T;
       writeCache(path, { data, ts: Date.now() });
       return data;
     } finally {

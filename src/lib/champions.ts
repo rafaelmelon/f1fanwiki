@@ -4,6 +4,7 @@ export interface ChampionRecord {
   years: number[];
 }
 
+/** Champions up to 2026. Later seasons are added by champion-updates.ts. */
 export const WORLD_CHAMPIONS: ChampionRecord[] = [
   { driverId: "farina", titles: 1, years: [1950] },
   { driverId: "fangio", titles: 5, years: [1951, 1954, 1955, 1956, 1957] },
@@ -43,14 +44,5 @@ export const WORLD_CHAMPIONS: ChampionRecord[] = [
   { driverId: "antonelli", titles: 1, years: [2026] },
 ];
 
-const championsMap = new Map(WORLD_CHAMPIONS.map((c) => [c.driverId, c]));
-
-export function getChampionRecord(driverId: string): ChampionRecord | undefined {
-  return championsMap.get(driverId);
-}
-
-export function isWorldChampion(driverId: string): boolean {
-  return championsMap.has(driverId);
-}
-
-export const CHAMPION_DRIVER_IDS = new Set(WORLD_CHAMPIONS.map((c) => c.driverId));
+/** Last season included above and in the figures of greatest.ts. */
+export const LAST_LISTED_SEASON = Math.max(...WORLD_CHAMPIONS.flatMap((c) => c.years));

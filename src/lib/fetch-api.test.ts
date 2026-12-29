@@ -3,6 +3,53 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 const limited = { ok: false, status: 429, headers: new Headers() };
 const success = { ok: true, status: 200, json: async () => ({ MRData: { total: "1" } }) };
 
+/** Shared cache out of service: only requests to the F1 API reach `direct`. */
+function withoutSharedCache(direct: (url: string) => Promise<unknown>) {
+  return async (url: string) => {
+    if (url.startsWith("/api/f1")) throw new TypeError("Failed to fetch");
+    return direct(url);
+  };
+}
+
+describe("shared cache", () => {
+  let fetchApi: typeof import("./fetch-api").fetchApi;
+
+  beforeEach(async () => {
+    vi.resetModules();
+    sessionStorage.clear();
+    ({ fetchApi } = await import("./fetch-api"));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("AC-FONE-022 uses the shared answer without asking the F1 API", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(success);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchApi("/2025.json?limit=100&offset=0")).resolves.toEqual({ total: "1" });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/f1?path=/2025.json&limit=100&offset=0",
+    ]);
+  });
+
+  it.each([
+    ["it is unreachable", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["it answers with an error", async () => ({ ok: false, status: 503 })],
+    [
+      "it answers with a web page",
+      async () => ({ ok: true, json: async () => JSON.parse("<!doctype html>") }),
+    ],
+    ["it answers without data", async () => ({ ok: true, json: async () => ({}) })],
+  ])("AC-FONE-022 asks the F1 API when %s", async (_, shared) => {
+    const fetchMock = vi.fn((url: string) =>
+      url.startsWith("/api/f1") ? shared() : Promise.resolve(success)
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchApi("/2025.json")).resolves.toEqual({ total: "1" });
+    expect(fetchMock).toHaveBeenLastCalledWith("https://api.jolpi.ca/ergast/f1/2025.json");
+  });
+});
+
 describe("rate limiting", () => {
   let fetchApi: typeof import("./fetch-api").fetchApi;
 
@@ -25,7 +72,7 @@ describe("rate limiting", () => {
       .mockResolvedValueOnce(limited)
       .mockResolvedValueOnce(limited)
       .mockResolvedValue(success);
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withoutSharedCache(fetchMock));
 
     const request = fetchApi("/retry.json");
     await vi.advanceTimersByTimeAsync(999);
@@ -41,7 +88,7 @@ describe("rate limiting", () => {
 
   it("AC-FONE-004 gives up with a readable message", async () => {
     const fetchMock = vi.fn().mockResolvedValue(limited);
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withoutSharedCache(fetchMock));
 
     const outcome = expect(fetchApi("/busy.json")).rejects.toThrow(
       "The F1 data service is busy. Please try again in a minute."
@@ -53,7 +100,7 @@ describe("rate limiting", () => {
 
   it("AC-FONE-004 does not retry other errors", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withoutSharedCache(fetchMock));
 
     await expect(fetchApi("/broken.json")).rejects.toThrow("API error: 500");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -63,7 +110,7 @@ describe("rate limiting", () => {
     const starts: number[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      withoutSharedCache(async () => {
         starts.push(Date.now());
         return success;
       })

@@ -27,6 +27,7 @@ import {
   type DriverSortKey,
 } from "@/lib/driver-list";
 import type { Driver } from "@/lib/types";
+import { useChampions } from "@/lib/useChampions";
 import { useFetch } from "@/lib/useFetch";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { useSort } from "@/lib/useSort";
@@ -49,6 +50,7 @@ export default function Drivers() {
   const { sort, headerProps } = useSort<DriverSortKey>("name", "asc", () => setPage(1));
 
   const { data: allDrivers, loading, error } = useFetch<Driver[]>(getAllDrivers);
+  const champions = useChampions();
   const { data: activeIds } = useFetch<Set<string>>(getCurrentDriverIds);
 
   const updateFilters = (change: Partial<DriverFilters>) => {
@@ -65,8 +67,13 @@ export default function Drivers() {
     [allDrivers]
   );
   const drivers = useMemo(
-    () => sortDrivers(filterDrivers(allDrivers ?? [], filters, activeIds), sort.key, sort.dir),
-    [allDrivers, filters, activeIds, sort]
+    () =>
+      sortDrivers(
+        filterDrivers(allDrivers ?? [], filters, activeIds, champions),
+        sort.key,
+        sort.dir
+      ),
+    [allDrivers, filters, activeIds, champions, sort]
   );
 
   const totalPages = Math.max(1, Math.ceil(drivers.length / PAGE_SIZE));

@@ -16,8 +16,8 @@ import {
   getDriverStats,
   type DriverStats,
 } from "@/lib/api";
-import { getChampionRecord } from "@/lib/champions";
 import type { Driver as DriverType, Season } from "@/lib/types";
+import { useChampions } from "@/lib/useChampions";
 import { useFetch } from "@/lib/useFetch";
 import { usePageTitle } from "@/lib/usePageTitle";
 
@@ -66,7 +66,7 @@ export default function Driver() {
 
   const loading = dl || sl;
   const error = de || se;
-  const champion = driverId ? getChampionRecord(driverId) : undefined;
+  const champion = useChampions().get(driverId!);
   const isActive = activeIds?.has(driverId!) ?? false;
 
   const facts = driver

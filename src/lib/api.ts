@@ -53,6 +53,15 @@ export async function getRaceResults(
   return data.RaceTable.Races[0] ?? null;
 }
 
+/** Every race result of a season, in order. */
+export async function getSeasonResults(year: string): Promise<RaceResult[]> {
+  const races = await fetchAll<{ RaceTable: { Races: RaceWithResults[] } }, RaceWithResults>(
+    `/${year}/results.json`,
+    (data) => data.RaceTable.Races
+  );
+  return races.flatMap((race) => race.Results);
+}
+
 export function getDriverStandings(year: string): Promise<DriverStanding[]> {
   return fetchAll<
     { StandingsTable: { StandingsLists: { DriverStandings: DriverStanding[] }[] } },
@@ -61,6 +70,20 @@ export function getDriverStandings(year: string): Promise<DriverStanding[]> {
     `/${year}/driverStandings.json`,
     (data) => data.StandingsTable.StandingsLists[0]?.DriverStandings
   );
+}
+
+/** Leader of a season and the round the standings belong to. */
+export async function getSeasonLeader(
+  year: string
+): Promise<{ round: string; driver: Driver } | null> {
+  const data = await fetchApi<{
+    StandingsTable: {
+      StandingsLists: { round: string; DriverStandings: DriverStanding[] }[];
+    };
+  }>(`/${year}/driverStandings.json?limit=100&offset=0`);
+  const list = data.StandingsTable.StandingsLists[0];
+  const leader = list?.DriverStandings.find((s) => s.position === "1");
+  return leader ? { round: list.round, driver: leader.Driver } : null;
 }
 
 export async function getConstructorStandings(
@@ -161,32 +184,46 @@ export async function getCurrentDriverIds(): Promise<Set<string>> {
   return new Set(drivers.map((d) => d.driverId));
 }
 
-export interface DriverStats {
+async function countResults(driverId: string, filter: string): Promise<number> {
+  const data = await fetchApi<{ total: string }>(`/drivers/${driverId}/${filter}.json?limit=0`);
+  return parseInt(data.total, 10);
+}
+
+export interface CareerTotals {
   races: number;
   wins: number;
   podiums: number;
+}
+
+export interface DriverStats extends CareerTotals {
   seasons: number;
 }
 
-export async function getDriverStats(driverId: string): Promise<DriverStats> {
-  const [racesData, winsData, p2Data, p3Data, seasonsData] = await Promise.all([
-    fetchApi<{ total: string }>(`/drivers/${driverId}/results.json?limit=0`),
-    fetchApi<{ total: string }>(`/drivers/${driverId}/results/1.json?limit=0`),
-    fetchApi<{ total: string }>(`/drivers/${driverId}/results/2.json?limit=0`),
-    fetchApi<{ total: string }>(`/drivers/${driverId}/results/3.json?limit=0`),
-    fetchApi<{ SeasonTable: { Seasons: Season[] } }>(
-      `/drivers/${driverId}/seasons.json`
-    ),
+async function getCareerTotals(driverId: string): Promise<CareerTotals> {
+  const [races, wins, seconds, thirds] = await Promise.all([
+    countResults(driverId, "results"),
+    countResults(driverId, "results/1"),
+    countResults(driverId, "results/2"),
+    countResults(driverId, "results/3"),
   ]);
+  return { races, wins, podiums: wins + seconds + thirds };
+}
 
-  const wins = parseInt(winsData.total, 10);
-  const p2 = parseInt(p2Data.total, 10);
-  const p3 = parseInt(p3Data.total, 10);
+export async function getDriverStats(driverId: string): Promise<DriverStats> {
+  const [totals, seasons] = await Promise.all([
+    getCareerTotals(driverId),
+    getDriverSeasons(driverId),
+  ]);
+  return { ...totals, seasons: seasons.length };
+}
 
-  return {
-    races: parseInt(racesData.total, 10),
-    wins,
-    podiums: wins + p2 + p3,
-    seasons: seasonsData.SeasonTable.Seasons.length,
-  };
+/** Career totals plus poles, counted as starts from first on the grid. */
+export async function getChampionStats(
+  driverId: string
+): Promise<CareerTotals & { poles: number }> {
+  const [totals, poles] = await Promise.all([
+    getCareerTotals(driverId),
+    countResults(driverId, "grid/1/results"),
+  ]);
+  return { ...totals, poles };
 }

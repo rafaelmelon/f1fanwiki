@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { CalendarDays, ChartColumn, MapPin, Star, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
-import { GREATEST_DRIVERS } from "@/lib/greatest";
+import { useChampions } from "@/lib/useChampions";
 
 interface SectionLink {
   to: string;
@@ -12,7 +12,7 @@ interface SectionLink {
   tone: string;
 }
 
-function sectionLinks(latestYear: string | undefined): SectionLink[] {
+function sectionLinks(latestYear: string | undefined, championCount: number): SectionLink[] {
   return [
     {
       to: "/seasons",
@@ -31,7 +31,7 @@ function sectionLinks(latestYear: string | undefined): SectionLink[] {
     {
       to: "/greatest",
       title: "Greatest Drivers",
-      text: `All ${GREATEST_DRIVERS.length} World Champions ranked by titles, wins, podiums, poles, and win rate across eras.`,
+      text: `All ${championCount} World Champions ranked by titles, wins, podiums, poles, and win rate across eras.`,
       Icon: Star,
       tone: "bg-amber-500/10 text-amber-400",
     },
@@ -53,9 +53,11 @@ function sectionLinks(latestYear: string | undefined): SectionLink[] {
 }
 
 export default function SectionLinks({ latestYear }: { latestYear?: string }) {
+  const champions = useChampions();
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {sectionLinks(latestYear).map(({ to, title, text, Icon, tone }) => (
+      {sectionLinks(latestYear, champions.size).map(({ to, title, text, Icon, tone }) => (
         <Link key={to} to={to} className="group rounded-xl">
           <Card className="h-full transition-colors group-hover:border-primary/50">
             <CardContent>

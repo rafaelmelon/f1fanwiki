@@ -1,4 +1,3 @@
-import { CHAMPION_DRIVER_IDS } from "./champions";
 import type { Driver } from "./types";
 
 /** Filter value that lets every driver through. */
@@ -43,7 +42,8 @@ export function birthDecade(driver: Driver): string | null {
 export function filterDrivers(
   drivers: Driver[],
   filters: DriverFilters,
-  activeIds: Set<string> | null
+  activeIds: Set<string> | null,
+  champions: ReadonlyMap<string, unknown>
 ): Driver[] {
   const q = filters.search.trim().toLowerCase();
 
@@ -59,7 +59,7 @@ export function filterDrivers(
     }
     if (filters.nationality !== ALL && d.nationality !== filters.nationality) return false;
     if (filters.status === "active" && !activeIds?.has(d.driverId)) return false;
-    if (filters.status === "champion" && !CHAMPION_DRIVER_IDS.has(d.driverId)) return false;
+    if (filters.status === "champion" && !champions.has(d.driverId)) return false;
     if (filters.decade !== ALL && birthDecade(d) !== filters.decade) return false;
     return true;
   });
