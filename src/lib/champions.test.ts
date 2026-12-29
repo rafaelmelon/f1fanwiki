@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { getChampionRecord, WORLD_CHAMPIONS } from "./champions";
+import { LISTED_CHAMPIONS } from "./champion-updates";
+import { WORLD_CHAMPIONS } from "./champions";
 import { GREATEST_DRIVERS } from "./greatest";
 
 describe("champions data", () => {
@@ -28,6 +29,6 @@ describe("champions data", () => {
     ["mario_andretti", "Mario", 1978],
   ])("AC-FONE-002 links %s to %s, champion in %i", (id, givenName, year) => {
     expect(GREATEST_DRIVERS.find((d) => d.driverId === id)?.givenName).toBe(givenName);
-    expect(getChampionRecord(id)?.years).toContain(year);
+    expect(LISTED_CHAMPIONS.get(id)?.years).toContain(year);
   });
 });

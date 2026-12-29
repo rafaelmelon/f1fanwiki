@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { getChampionRecord } from "@/lib/champions";
+import { useChampions } from "@/lib/useChampions";
 
 interface DriverLabelsProps {
   driverId: string;
@@ -8,7 +8,7 @@ interface DriverLabelsProps {
 }
 
 export default function DriverLabels({ driverId, isActive, wins }: DriverLabelsProps) {
-  const champion = getChampionRecord(driverId);
+  const champion = useChampions().get(driverId);
 
   if (!isActive && !champion && !wins) return null;
 

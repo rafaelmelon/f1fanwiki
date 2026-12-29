@@ -14,12 +14,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { GREATEST_DRIVERS, wikipediaUrl, type GreatestDriver } from "@/lib/greatest";
+import { loadGreatest } from "@/lib/greatest-updates";
+import { useChampions } from "@/lib/useChampions";
+import { useFetch } from "@/lib/useFetch";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { useSort } from "@/lib/useSort";
 
 type SortKey = "titles" | "wins" | "podiums" | "poles" | "races" | "name" | "winRate";
-
-const ERAS = [...new Set(GREATEST_DRIVERS.map((d) => d.era))].sort();
 
 function TitleStars({ count }: { count: number }) {
   return (
@@ -40,9 +41,15 @@ export default function Greatest() {
   const [era, setEra] = useState(ALL);
   const [search, setSearch] = useState("");
 
+  // The stored list shows at once; current figures replace it when they arrive.
+  const champions = useChampions();
+  const { data } = useFetch(() => loadGreatest(champions), [champions]);
+  const drivers = data ?? GREATEST_DRIVERS;
+  const eras = useMemo(() => [...new Set(drivers.map((d) => d.era))].sort(), [drivers]);
+
   const sorted = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = GREATEST_DRIVERS.filter(
+    const list = drivers.filter(
       (d) =>
         (era === ALL || d.era === era) &&
         `${d.givenName} ${d.familyName} ${d.nationality}`.toLowerCase().includes(q)
@@ -71,13 +78,13 @@ export default function Greatest() {
     });
 
     return list;
-  }, [search, era, sort]);
+  }, [drivers, search, era, sort]);
 
   return (
     <div>
       <h1 className="mb-2 text-2xl font-bold">Greatest Drivers</h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        All {GREATEST_DRIVERS.length} Formula 1 World Champions ranked by career achievements
+        All {drivers.length} Formula 1 World Champions ranked by career achievements
       </p>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -91,7 +98,7 @@ export default function Greatest() {
           label="Era"
           allLabel="All Eras"
           value={era}
-          options={ERAS.map((e) => ({ value: e, label: e }))}
+          options={eras.map((e) => ({ value: e, label: e }))}
           onChange={setEra}
         />
       </div>
@@ -189,9 +196,8 @@ export default function Greatest() {
       </Table>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        Active drivers' career stats updated through the 2026 season; retired drivers are final.
-        Active drivers' poles count starts from first on the grid. Click any driver name for live
-        stats from the API.
+        Figures of champions who still race are updated during the season; retired drivers are
+        final. Active drivers' poles count starts from first on the grid.
       </p>
     </div>
   );

@@ -43,10 +43,7 @@ describe("Home", () => {
 
     render(<Home />, { wrapper: MemoryRouter });
 
-    // Six requests: the last ones wait a second to respect the API's rate limit.
-    expect(
-      await screen.findByText("Andrea Kimi Antonelli", {}, { timeout: 3000 })
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Andrea Kimi Antonelli")).toBeInTheDocument();
     expect(screen.getByText("2026 Season")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "View all" })[0]).toHaveAttribute(
       "href",
