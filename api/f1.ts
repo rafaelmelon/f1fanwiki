@@ -20,7 +20,7 @@ const ALLOWED_PATHS = [
   "/(?:seasons|drivers|circuits)\\.json",
   "/current/(?:drivers|circuits)\\.json",
   `/${YEAR}\\.json`,
-  `/${YEAR}/(?:driverStandings|constructorStandings|results)\\.json`,
+  `/${YEAR}/(?:driverStandings|constructorStandings|results|sprint)\\.json`,
   `/${YEAR}/${ROUND}\\.json`,
   `/${YEAR}/${ROUND}/(?:results|qualifying|sprint|pitstops)\\.json`,
   `/drivers/${ID}\\.json`,
