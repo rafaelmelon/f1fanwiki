@@ -15,19 +15,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getDriverStats, type DriverStats } from "@/lib/api";
+import { getComparisonStats, type ComparisonStats } from "@/lib/api";
 import { getPinnedDrivers, unpinDriver, type PinnedDriver } from "@/lib/favorites";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-const STAT_ROWS: { label: string; key: keyof DriverStats }[] = [
+const STAT_ROWS: { label: string; key: keyof ComparisonStats; unit?: "%" }[] = [
   { label: "Races", key: "races" },
   { label: "Wins", key: "wins" },
+  { label: "Win %", key: "winRate", unit: "%" },
   { label: "Podiums", key: "podiums" },
+  { label: "Poles", key: "poles" },
   { label: "Seasons", key: "seasons" },
 ];
 
 interface DriverWithStats extends PinnedDriver {
-  stats: DriverStats | null;
+  stats: ComparisonStats | null;
   loading: boolean;
 }
 
@@ -50,7 +52,7 @@ export default function Compare() {
 
     for (const driver of pinned) {
       try {
-        const stats = await getDriverStats(driver.driverId);
+        const stats = await getComparisonStats(driver.driverId);
         setDrivers((prev) =>
           prev.map((d) =>
             d.driverId === driver.driverId ? { ...d, stats, loading: false } : d
@@ -136,20 +138,21 @@ export default function Compare() {
               </TableCell>
             ))}
           </TableRow>
-          {STAT_ROWS.map(({ label, key }) => {
+          {STAT_ROWS.map(({ label, key, unit }) => {
             const best = Math.max(...drivers.map((d) => d.stats?.[key] ?? 0));
             return (
               <TableRow key={key}>
                 <TableCell className="text-muted-foreground">{label}</TableCell>
                 {drivers.map((d) => {
                   const value = d.stats?.[key];
+                  const text = unit && value !== undefined ? `${value.toFixed(1)}${unit}` : value;
                   const isBest = allLoaded && best > 0 && value === best;
                   return (
                     <TableCell
                       key={d.driverId}
                       className={cn("text-center tabular-nums", isBest && "font-bold text-primary")}
                     >
-                      {d.loading ? <Skeleton className="mx-auto h-5 w-10" /> : (value ?? "-")}
+                      {d.loading ? <Skeleton className="mx-auto h-5 w-10" /> : (text ?? "-")}
                     </TableCell>
                   );
                 })}
@@ -174,6 +177,10 @@ export default function Compare() {
           </TableRow>
         </TableBody>
       </Table>
+
+      <p className="mt-6 text-xs text-muted-foreground">
+        Poles count starts from first on the grid.
+      </p>
     </div>
   );
 }
