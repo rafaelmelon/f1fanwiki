@@ -15,6 +15,8 @@ The **Race Weekend** view (`/race`) resolves the current or next Grand Prix, sho
 - React Router 7
 - [Jolpica F1 API](https://api.jolpi.ca/ergast/f1/)
 
+How it works and what it promises: [docs/SPEC.md](docs/SPEC.md). For contributors and AI agents: [AGENTS.md](AGENTS.md).
+
 ## Development
 
 ```bash
