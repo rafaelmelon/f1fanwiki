@@ -58,6 +58,7 @@ elsewhere.
 - **AC-FONE-012** Tabs, selects and the mobile menu work with the keyboard and expose
   the right roles.
 - **AC-FONE-013** Lint rejects raw buttons, inputs, selects and tables outside the kit.
+- **AC-FONE-044** Every page credits the data source and its licence.
 
 ### Shared cache and champions
 
